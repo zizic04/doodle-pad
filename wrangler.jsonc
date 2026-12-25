@@ -1,0 +1,10 @@
+{
+  // 纸间：纯静态站，Cloudflare Workers 静态资源托管
+  "name": "zhijian",
+  "compatibility_date": "2025-09-01",
+  "workers_dev": false,
+  "assets": {
+    "directory": "out",
+    "not_found_handling": "404-page"
+  }
+}
