@@ -1,0 +1,78 @@
+<!-- project-guide:v1 -->
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>纸间 · 项目说明</title>
+  <style>
+    * { box-sizing: border-box }
+    body { margin: 0; color: #151515; background: radial-gradient(#dddde9 .85px, transparent 1px) 0 0/19px 19px #fafafa;
+      font: 16px/1.8 -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif }
+    main { width: min(740px, 93%); margin: clamp(18px, 5vw, 58px) auto; padding: clamp(18px, 5vw, 48px);
+      border: 2px solid; border-radius: 18px; box-shadow: 4px 5px 0; background: white; overflow-wrap: anywhere }
+    header { display: flex; align-items: center; gap: 14px }
+    header span { display: grid; place-items: center; background: #6667ab; color: white; border: 2px solid #151515;
+      border-radius: 10px; transform: rotate(-6deg); font: bold 25px/1.8 serif; width: 46px }
+    h1, h2, p { margin: 0 }
+    h1 { font-size: clamp(23px, 5vw, 32px) }
+    h2 { font-size: 19px; margin: 24px 0 6px }
+    p { margin: 12px 0 }
+    .example { border-left: 4px solid #6667ab; padding: 10px 15px; background: #f2f2fa }
+    details { border-top: 1px dashed #babacb }
+    summary { cursor: pointer; padding: 12px 0; font-weight: 600 }
+    details p { margin: 0 0 14px; color: #393942 }
+    summary::marker, a, time { color: #505199 }
+    summary:focus-visible, a:focus-visible { outline: 3px solid #6667ab; outline-offset: 2px }
+    code, kbd { font-size: .94em; background: #f1f1f5; border-radius: 4px; padding: .1em .28em }
+    .changes { border-top: 2px solid; margin-top: 14px }
+    .changes h2 { margin-top: 16px }
+    time { font-size: 14px; font-weight: 500; margin-left: 8px }
+    ul { margin: 8px 0; padding-left: 1.3em }
+    li + li { margin-top: 6px }
+    footer { color: #555562; font-size: 14px; margin-top: 22px }
+  </style>
+</head>
+<body>
+<main>
+  <header><span aria-hidden="true">纸</span><h1>纸间 · 项目说明</h1></header>
+  <p>纸间用来手绘草稿、写字和整理多页笔记。打开 <code>https://zhijian.zizicai.com/</code>，点「新建」就能从空白画布开始，画过的草稿可以在「册页」里找到。</p>
+  <p class="example"><strong>试着只删掉标题</strong><br>在空白画布点右上角「怎么用」里的「铺开一张试笔」。点「把想法摊开」，再点「删除」。下面的图形和笔迹应当保留。点「撤销」就能找回标题。</p>
+  <p><strong>结果在哪里</strong>　草稿保存在当前浏览器的当前站点里。导出的文件在浏览器的下载位置，静态网站生成在项目的 <code>out/</code> 目录。</p>
+  <h2>使用步骤</h2>
+  <details>
+    <summary>一　打开网站或本机预览</summary>
+    <p>使用正式网站时，在浏览器打开 <code>https://zhijian.zizicai.com/</code> 即可。若页面还停在旧版，刷新就能加载更新，无需清除浏览器数据。</p>
+    <p>本机预览地址为 <code>http://127.0.0.1:3847/</code>。在项目根目录生成静态网站后，运行 <code>python3 -m http.server 3847 --bind 127.0.0.1 --directory out</code>，再打开该地址。双击本说明可以离线阅读。</p>
+    <p>如需改代码，请先停掉占用该端口的预览。在装有 Node.js 20.9 或更新版本的环境中，首次运行 <code>npm ci</code> 安装依赖，再运行 <code>npm run dev</code>。改完用 <code>npm run build:static</code> 重新生成静态网站。详见 <a href="README.md">运行说明</a>。</p>
+  </details>
+  <details>
+    <summary>二　新建一张空白草稿</summary>
+    <p>首次打开可以点「直接画」或「铺开一张试笔」。电脑上点「新建」，手机上点「册页」再选「新建草稿」。新画布没有示例，原来的草稿仍在册页里。窄屏上点底部的「笔」「墨」「纸」「字」可以打开设置。</p>
+    <p>空白且未分页时可以从「怎么用」重新加载试笔。已有文字、图形、笔迹或页面时，这个入口会隐藏，以免覆盖内容。</p>
+  </details>
+  <details>
+    <summary>三　选中、删除和撤销</summary>
+    <p>点箭头形的选择工具或按 <kbd>V</kbd>，再点目标。电脑上「删除」在左侧面板顶部，手机上在画布上方。也可以用退格键、Delete 键或右键菜单。按 <kbd>E</kbd> 再点笔迹，可以擦掉整笔。</p>
+    <p>改完草稿名后直接点画布选中目标，退格键应只删目标。双击文字后删空并点画布，按 <kbd>⌘ Z</kbd> 或 <kbd>Ctrl Z</kbd> 可以恢复。删掉最后一笔再刷新，画布仍应空白。</p>
+  </details>
+  <details>
+    <summary>四　保存、导出和换设备</summary>
+    <p>本机预览和线上网站各自保存草稿，彼此不会自动同步。换设备或切换站点前，在原浏览器选「导出」里的「原稿 JSON」。将需要的草稿文件带到目标设备后，使用「打开文件…」继续编辑。只需要成图时可以导出 PNG。</p>
+    <p>GitHub 仓库 <code>zizic04/doodle-pad</code> 已包含运行所需的字体和贴纸，无需从另一台电脑传素材。</p>
+  </details>
+  <section class="changes">
+    <h2>最近更新 <time datetime="2026-12-26">2026 年 12 月 26 日</time></h2>
+    <ul>
+      <li>欢迎提示只在没有保存过草稿时出现。新建、清空、删掉最后一笔后都能留白。</li>
+      <li>修复草稿名称占用退格键的问题。加载试笔会切回选择工具，删空已有文字也能撤销。</li>
+      <li>选中内容即可看到「删除」。手机默认收起底部设置，电脑侧栏给撤销按钮留出空间。</li>
+    </ul>
+    <p><strong>本地已验证</strong>　静态构建、类型检查和代码检查通过。Chrome 中测试了文字、图形、笔迹、右键删除、全选删除、撤销重做和刷新。检查了 320 至 1440 像素的 13 种窗口宽度，手机操作采用触屏模拟。</p>
+    <p><strong>发布状态</strong>　修复已推送到 GitHub 的 <code>main</code> 分支，代码提交为 <code>22d8552</code>。Cloudflare 已将正式域名的全部流量切换到新版。草稿仍保存在原浏览器里。</p>
+    <p><strong>线上已验证</strong>　在正式网站用临时草稿测试了新建、改名后退格、删除文字和图形、擦除笔迹、撤销重做及刷新。手机触屏模拟下可以删除并恢复标题，尚未在实体手机上测试。</p>
+  </section>
+  <footer>相关源码见 <a href="components/editor/studio.tsx">画布交互</a>、<a href="components/editor/chrome.tsx">工具栏</a>和<a href="lib/editor/engine.ts">编辑逻辑</a>。</footer>
+</main>
+</body>
+</html>
