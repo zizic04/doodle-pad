@@ -165,6 +165,7 @@ export class SketchEngine {
   private gesture: Gesture = { type: "none" };
   private listeners = new Set<() => void>();
   loaded = false;
+  showWelcome = false;
   private viewPinned = false;
   private framing = false;
   private frameTarget: "page" | "board" = "page";
@@ -225,6 +226,7 @@ export class SketchEngine {
 
   setTool(tool: Tool) {
     if (this.editingTextId) return;
+    this.showWelcome = false;
     this.tool = tool;
     this.hoverHandle = null;
     this.hoverId = null;
@@ -821,6 +823,7 @@ export class SketchEngine {
   }
 
   pointerDown(screen: Point, mods: Mods, pointerId: number) {
+    this.dismissWelcome();
     this.framing = false;
     this.cancelFlight();
     this.nudgeOpen = false;
@@ -1231,6 +1234,7 @@ export class SketchEngine {
   }
 
   deleteSelection() {
+    this.dismissWelcome();
     if (!this.selection.size) return;
     this.beginChange();
     this.elements = this.elements.filter((element) => !this.selection.has(element.id));
@@ -1240,6 +1244,7 @@ export class SketchEngine {
   }
 
   clearSelection() {
+    this.dismissWelcome();
     if (this.selection.size) {
       this.selection.clear();
       this.emit();
@@ -1403,8 +1408,20 @@ export class SketchEngine {
     }
   }
 
+  dismissWelcome() {
+    if (!this.showWelcome) return;
+    this.showWelcome = false;
+    this.emit();
+  }
+
+  get canLoadSample() {
+    return this.loaded && !this.elements.length && !this.pages.length && !this.preview;
+  }
+
   loadSample() {
+    if (!this.canLoadSample) return;
     this.beginChange();
+    this.tool = "select";
     const elements = sampleElements();
     for (const element of elements) {
       if (element.type === "text") {
@@ -1418,10 +1435,11 @@ export class SketchEngine {
     if (this.paper === "night") this.paper = "plain";
     this.commitChange();
     this.focusOnElements();
-    this.showToast("试笔铺好了，可以改，也可以擦掉");
+    this.showToast("点选文字、图形或笔迹，再点「删除」");
   }
 
   clearPage() {
+    this.dismissWelcome();
     if (!this.elements.length) return;
     this.beginChange();
     this.elements = [];
@@ -1493,25 +1511,25 @@ export class SketchEngine {
       return;
     }
     const text = value.replace(/[ \t]+$/g, "").replace(/\n{3,}/g, "\n\n");
+    const before = this.textSnapshot?.elements.find((item) => item.id === id);
+    let changed: boolean;
     if (!text.trim()) {
       this.elements = this.elements.filter((item) => item.id !== id);
       this.selection.delete(id);
-      this.textSnapshot = null;
-      this.scheduleSave();
-      this.emit();
-      return;
+      // Emptying existing text is undoable. Abandoning a new text box is not an edit.
+      changed = Boolean(before);
+    } else {
+      element.text = text;
+      const measured = measureText(text, element.fontSize, element.font, element);
+      element.width = measured.width;
+      element.height = measured.height;
+      changed =
+        before?.type !== "text" ||
+        before.text !== text ||
+        before.fontSize !== element.fontSize ||
+        before.font !== element.font;
     }
-    const before = this.textSnapshot?.elements.find((item) => item.id === id);
-    element.text = text;
-    const measured = measureText(text, element.fontSize, element.font, element);
-    element.width = measured.width;
-    element.height = measured.height;
-    const unchanged =
-      before?.type === "text" &&
-      before.text === text &&
-      before.fontSize === element.fontSize &&
-      before.font === element.font;
-    if (this.textSnapshot && !unchanged) {
+    if (this.textSnapshot && changed) {
       this.past.push(this.textSnapshot);
       if (this.past.length > 80) this.past.shift();
       this.future = [];
@@ -2219,6 +2237,7 @@ export class SketchEngine {
   }
 
   private beginChange() {
+    this.showWelcome = false;
     if (!this.pending) this.pending = this.captureSnap();
   }
 
@@ -2251,6 +2270,8 @@ export class SketchEngine {
       const sketch = blankSketch();
       this.file = { version: 1, activeId: sketch.id, sketches: [sketch] };
       this.applySketch(sketch);
+      // Only the first visit gets a hint. An empty sketch can be intentional.
+      this.showWelcome = true;
       this.persist();
       return;
     }
@@ -2261,6 +2282,7 @@ export class SketchEngine {
   }
 
   private applySketch(sketch: StoredSketch) {
+    this.showWelcome = false;
     this.activeId = sketch.id;
     this.sketchName = sketch.name;
     this.paper = sketch.paper;

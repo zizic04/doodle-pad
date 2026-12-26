@@ -493,6 +493,8 @@ export function Studio() {
     >
       <canvas
         ref={canvasRef}
+        tabIndex={-1}
+        aria-label="画布"
         className="absolute inset-0 h-full w-full touch-none"
         onPointerDown={(event) => {
           if (presenting) return;
@@ -505,6 +507,8 @@ export function Studio() {
           event.preventDefault();
           const canvas = canvasRef.current;
           if (!canvas) return;
+          // Cancelling pointerdown also cancels the browser's usual focus change.
+          canvas.focus({ preventScroll: true });
           canvas.setPointerCapture(event.pointerId);
           engine.pointerDown(localPoint(event.nativeEvent, canvas), mods(event), event.pointerId);
         }}
@@ -574,7 +578,7 @@ export function Studio() {
             event.target.style.height = "auto";
             event.target.style.height = `${event.target.scrollHeight}px`;
           }}
-          onBlur={() => engine.commitText(draft)}
+          onBlur={(event) => engine.commitText(event.currentTarget.value)}
           onKeyDown={(event) => {
             if (event.key === "Escape") {
               event.preventDefault();

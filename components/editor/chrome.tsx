@@ -155,7 +155,7 @@ export function EditorChrome({
   const [insertOpen, setInsertOpen] = useState(false);
   const [videoUrl, setVideoUrl] = useState("");
   const [shelf, setShelf] = useState<Shelf>("pen");
-  const [shelfOpen, setShelfOpen] = useState(true);
+  const [shelfOpen, setShelfOpen] = useState(false);
   const [notebookOpen, setNotebookOpen] = useState(false);
   const [wide, setWide] = useState(false);
   useEffect(() => {
@@ -167,6 +167,11 @@ export function EditorChrome({
   }, []);
   // the side panel on wide screens never folds away
   const panelOpen = shelfOpen || wide;
+  const loadSample = () => {
+    if (!wide) setShelfOpen(false);
+    onHelpOpenChange(false);
+    engine.loadSample();
+  };
   const [paperPane, setPaperPane] = useState<"pages" | "palette" | "ground">("pages");
   const [pageIntent, setPageIntent] = useState<"add" | "resize">("add");
   // The panel follows what you are working on: the tool in hand, or what is selected.
@@ -287,11 +292,11 @@ export function EditorChrome({
         ref={headerRef}
         className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-between gap-2 p-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:p-4"
       >
-        <div className="pointer-events-auto dock flex -rotate-1 items-center gap-2.5 py-1.5 pr-3.5 pl-1.5">
+        <div className="pointer-events-auto dock hidden -rotate-1 items-center gap-2.5 p-1.5 min-[22rem]:flex md:pr-3.5">
           <span className="seal" aria-hidden>
             纸
           </span>
-          <div className="pr-1">
+          <div className="sr-only min-[30rem]:not-sr-only sm:sr-only md:not-sr-only">
             <div className="font-kuaile text-[1.7rem] leading-none whitespace-nowrap text-[#151515]">纸间</div>
             <div className="mono-label mt-1 hidden text-[10px] text-[#151515]/70 sm:block">
               SKETCHBOOK · 手绘草稿室
@@ -307,7 +312,7 @@ export function EditorChrome({
             onBlur={() => {
               if (!engine.sketchName.trim()) engine.rename("未命名草稿");
             }}
-            className="font-hand h-9 w-48 border-transparent bg-transparent text-center text-xl shadow-none focus-visible:border-[#151515]/40"
+            className="font-hand h-9 w-32 border-transparent bg-transparent text-center text-xl shadow-none focus-visible:border-[#151515]/40"
           />
           <Button
             type="button"
@@ -378,9 +383,9 @@ export function EditorChrome({
           <DockRule />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button type="button" size="sm" variant="ghost" className="gap-1.5 px-2.5">
+              <Button type="button" size="sm" variant="ghost" className="gap-1.5 px-1.5 min-[26rem]:px-2.5">
                 <Share2 />
-                导出
+                <span className="sr-only min-[26rem]:not-sr-only">导出</span>
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-64">
@@ -432,7 +437,7 @@ export function EditorChrome({
       <nav
         ref={toolsRef}
         aria-label="工具"
-        className="pointer-events-auto absolute top-[4.9rem] left-1/2 z-20 hidden -translate-x-1/2 md:block min-[1200px]:top-4"
+        className="pointer-events-auto absolute top-[4.9rem] left-1/2 z-20 hidden -translate-x-1/2 md:block xl:top-4"
       >
         <div className="dock flex items-center gap-1 p-1.5">
           <ToolDock engine={engine} direction="horizontal" bare hints />
@@ -521,11 +526,10 @@ export function EditorChrome({
                 <Copy />
               </Button>
             </IconTip>
-            <IconTip label="删除">
-              <Button type="button" size="icon-sm" variant="ghost" onClick={() => engine.deleteSelection()}>
-                <Trash2 />
-              </Button>
-            </IconTip>
+            <Button type="button" size="sm" variant="destructive" className="h-9" onClick={() => engine.deleteSelection()}>
+              <Trash2 />
+              删除
+            </Button>
             {selected.some((element) => element.type === "draw") && (
               <Button type="button" size="sm" variant="ghost" onClick={() => engine.convertStroke()}>
                 转形状
@@ -550,8 +554,8 @@ export function EditorChrome({
         </div>
       )}
 
-      {engine.loaded && engine.elements.length === 0 && !engine.preview && engine.pages.length === 0 && (
-        <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center px-6 pb-64 sm:pb-52 md:pb-0">
+      {engine.showWelcome && engine.canLoadSample && (
+        <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center px-6 pb-24 md:pb-0">
           <div className={cn("max-w-md text-center", night ? "text-[#f3ecdf]" : "text-[#151515]")}>
             <div className="relative inline-block">
               <span className="absolute inset-x-[-0.6rem] bottom-3 h-7 -rotate-2 rounded-sm bg-[#e0e0f0]" aria-hidden />
@@ -559,15 +563,26 @@ export function EditorChrome({
             </div>
             <p className="font-kuaile mt-3 text-4xl">在纸上想事情</p>
             <p className={cn("mt-3 text-sm leading-6", night ? "text-[#f3ecdf]/75" : "text-[#6b6b74]")}>
-              <span className="md:hidden">底下纸条分成笔、墨、纸。</span><span className="hidden md:inline">上面挑工具，左边会出来它的设置；点「纸」加页、换比例。</span>纸里可以加很多页，每页自己的比例。按 P 直接画。
+              <span className="md:hidden">在底部挑一支笔，或先试试示例。</span>
+              <span className="hidden md:inline">按 P 随手画，按 V 选择。点「纸」加页、换比例。</span>
             </p>
-            <Button
-              type="button"
-              className="pointer-events-auto mt-5 h-10 rounded-xl px-5 shadow-[3px_3px_0_rgba(21,21,21,0.3)]"
-              onClick={() => engine.loadSample()}
-            >
-              铺开一张试笔
-            </Button>
+            <div className="mt-5 flex justify-center gap-3">
+              <Button
+                type="button"
+                className="pointer-events-auto h-10 rounded-xl px-5 shadow-[3px_3px_0_rgba(21,21,21,0.3)]"
+                onClick={() => engine.setTool("draw")}
+              >
+                直接画
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                className="pointer-events-auto h-10 rounded-xl border-[#151515] px-4"
+                onClick={loadSample}
+              >
+                铺开一张试笔
+              </Button>
+            </div>
           </div>
         </div>
       )}
@@ -575,17 +590,17 @@ export function EditorChrome({
       <div
         ref={shelfRef}
         className={cn(
-          "pointer-events-none absolute inset-x-0 bottom-0 z-20 flex justify-center p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:inset-x-auto md:top-[9rem] md:bottom-auto md:left-4 md:justify-start md:p-0 min-[1200px]:top-[5.6rem]",
+          "pointer-events-none absolute inset-x-0 bottom-0 z-20 flex justify-center p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:inset-x-auto md:top-36 md:bottom-20 md:left-4 md:items-start md:justify-start md:p-0 xl:top-[5.6rem]",
           (!engine.loaded || (wide && !panelShown)) && "md:hidden",
           sections.length === 0 && "md:hidden",
           !manualShelf && context === "idle" && "md:hidden",
         )}
       >
-        <div className="pointer-events-auto dock flex w-[min(42rem,calc(100vw-1.5rem))] flex-col gap-1.5 p-1.5 md:w-auto">
+        <div className="pointer-events-auto dock flex w-[min(42rem,calc(100vw-1.5rem))] flex-col gap-1.5 p-1.5 md:max-h-full md:w-auto">
           <div className="min-w-0 md:hidden">
             <ToolDock engine={engine} direction="horizontal" bare />
           </div>
-          <div className="ink-scroll flex min-w-0 flex-col gap-1.5 md:max-h-[calc(100dvh-11rem)] md:w-[15.5rem] md:overflow-y-auto md:p-2 min-[1200px]:max-h-[calc(100dvh-8rem)]">
+          <div className="ink-scroll flex min-w-0 flex-col gap-1.5 md:w-[15.5rem] md:overflow-y-auto md:p-2">
           <div className="flex items-center gap-1.5 rounded-xl border-b-2 border-[#151515]/15 px-1 pt-1 pb-1.5 md:hidden" role="tablist" aria-label="纸条">
             {shelves.map((tab) => (
               <button
@@ -626,6 +641,18 @@ export function EditorChrome({
             <div className="mono-label order-1 flex items-center gap-1.5 px-1 pt-0.5 text-[#151515]/70 md:hidden">
               <span className="size-1.5 rounded-full bg-[#6667ab]" aria-hidden />
               在设置：{contextLabel}
+            </div>
+          )}
+          {selected.length > 0 && !engine.editingTextId && (
+            <div className="sticky top-0 z-10 order-1 hidden items-center justify-between border-b-2 border-dashed border-[#151515]/12 bg-white pb-2 md:flex">
+              <span className="flex items-center gap-2 text-sm">
+                <span className="size-2 rounded-full bg-[#6667ab]" aria-hidden />
+                已选 {selected.length} 个
+              </span>
+              <Button type="button" size="sm" variant="destructive" className="h-9" onClick={() => engine.deleteSelection()}>
+                <Trash2 />
+                删除
+              </Button>
             </div>
           )}
           {shown("pen") && (
@@ -861,7 +888,6 @@ export function EditorChrome({
               <PanelLabel>操作</PanelLabel>
               <div className="flex flex-wrap gap-1">
                 <PanelIcon label="复制" onClick={() => engine.duplicate()}><Copy /></PanelIcon>
-                <PanelIcon label="删除" onClick={() => engine.deleteSelection()}><Trash2 /></PanelIcon>
                 <PanelIcon label="再抖一下" onClick={() => engine.reseed()}><Shuffle /></PanelIcon>
                 {selected.some((element) => element.type === "draw") && (
                   <Button type="button" size="sm" variant="ghost" className="h-9 bg-[#f1f1f5]" onClick={() => engine.convertStroke()}>
@@ -949,7 +975,15 @@ export function EditorChrome({
           <aside className="dock absolute top-[5.6rem] left-3 z-30 flex max-h-[min(70dvh,34rem)] w-[min(100%-1.5rem,22rem)] flex-col p-3 sm:top-[5.6rem]">
             <div className="flex items-center justify-between gap-2 px-1">
               <h2 className="font-kuaile text-xl leading-none">册页</h2>
-              <Button type="button" size="sm" onClick={() => engine.newSketch()}>
+              <Button
+                type="button"
+                size="sm"
+                onClick={() => {
+                  const previous = engine.activeId;
+                  engine.newSketch();
+                  if (engine.activeId !== previous) onAlbumOpenChange(false);
+                }}
+              >
                 <Plus />
                 新建草稿
               </Button>
@@ -1069,7 +1103,7 @@ export function EditorChrome({
       </Dialog>
 
       {engine.toast && (
-        <div className="pointer-events-none absolute bottom-64 left-1/2 z-40 -translate-x-1/2 sm:bottom-48">
+        <div className="pointer-events-none absolute bottom-40 left-1/2 z-40 w-max max-w-[calc(100%-2rem)] -translate-x-1/2 md:bottom-24">
           <div className="dock px-4 py-2 text-sm">{engine.toast}</div>
         </div>
       )}
@@ -1078,8 +1112,13 @@ export function EditorChrome({
         <DialogContent className="max-h-[86dvh] overflow-y-auto sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle className="text-xl">怎么动笔</DialogTitle>
-            <DialogDescription>纸在底下，工具浮在上面。画错了可以撤销。</DialogDescription>
+            <DialogDescription>用选择工具点选文字、图形或笔迹，再点「删除」或按退格键。删错了可以撤销。</DialogDescription>
           </DialogHeader>
+          {engine.canLoadSample && (
+            <Button type="button" variant="outline" className="w-fit" onClick={loadSample}>
+              铺开一张试笔
+            </Button>
+          )}
           <div className="grid gap-5 sm:grid-cols-[13rem_1fr]">
             <div className="flex flex-col gap-1.5 text-sm">
               {TOOLS.map((tool) => (
@@ -1095,6 +1134,7 @@ export function EditorChrome({
                   ["重做", "⌘/Ctrl Shift Z"],
                   ["再制一份", "⌘/Ctrl D"],
                   ["全选", "⌘/Ctrl A"],
+                  ["删除选中内容", "⌫ / Delete"],
                   ["钉住这支笔", "Q"],
                   ["插入图片视频", "9"],
                   ["全屏播放", "F5"],
